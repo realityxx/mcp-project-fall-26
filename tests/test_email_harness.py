@@ -136,8 +136,8 @@ def call_tool_is_finished():
         content=[],
     )
     with (
-        patch.object(async_helpers, "async_call_tool", return_value=object()),
-        patch.object(async_helpers, "run_async", return_value=result),
+        patch.object(async_helpers, "async_call_tool", return_value=result),
+
     ):
         return finished(mcp_client.call_tool, MCP_URL, "search_emails", {})
 
@@ -171,17 +171,17 @@ def require_todo(test, number, where, is_finished):
 
 def call_mcp_client(function, async_function, arguments, async_arguments, result):
     """Call an MCP wrapper with a fake async result and check its arguments."""
-    operation = object()
+    runner = async_helpers.run_async
     with (
         patch.object(
-            async_helpers, async_function, return_value=operation
+            async_helpers, async_function, return_value=result
         ) as async_call,
-        patch.object(async_helpers, "run_async", return_value=result) as run_async,
+        patch.object(async_helpers, "run_async", wraps=runner) as run_async,
     ):
         value = function(*arguments)
 
-    async_call.assert_called_once_with(*async_arguments)
-    run_async.assert_called_once_with(operation)
+    async_call.assert_awaited_once_with(*async_arguments)
+    run_async.assert_called_once()
     return value
 
 
